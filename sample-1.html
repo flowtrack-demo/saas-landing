@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLOXX MART — Precision UV400 Goggles & 3D Eyewear Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js (UMD build so it works even when opened locally via file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-elevated: #1a1a22;
+      --border: #27272f;
+      --border-strong: #3f3f4a;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --accent: #ccff00;
+      --accent-hover: #b8e600;
+      --accent-ink: #09090b;
+      --danger: #ff453a;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --container: 1180px;
+      --nav-height: 68px;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--nav-height) + 16px);
+      overflow-x: clip;
+      max-width: 100%;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+      max-width: 100%;
+    }
+
+    img, svg, canvas {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: clamp(0.9rem, 4vw, 2rem);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Typography helpers */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.85rem;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.8rem 1.25rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-sm {
+      padding: 0.6rem 0.9rem;
+      font-size: 0.82rem;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--nav-height);
+      background-color: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 1.75rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: none;
+    }
+
+    .menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .mobile-drawer {
+      position: fixed;
+      top: var(--nav-height);
+      left: 0;
+      right: 0;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem clamp(1rem, 4vw, 2rem) 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transform: translateY(-130%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+      z-index: 95;
+    }
+
+    .mobile-drawer.is-open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mobile-drawer a {
+      padding: 0.7rem 0;
+      font-size: 0.98rem;
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mobile-drawer .btn {
+      margin-top: 0.75rem;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+      padding: clamp(2.5rem, 6vw, 4.75rem) 0 clamp(2.5rem, 6vw, 4.5rem);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(1.75rem, 5vw, 3.25rem);
+      align-items: center;
+    }
+
+    .hero-title {
+      font-size: clamp(2.1rem, 8.2vw, 4.1rem);
+      font-weight: 700;
+      margin-bottom: 1.1rem;
+      max-width: 15ch;
+    }
+
+    .hero-title span {
+      color: var(--accent);
+    }
+
+    .hero-copy {
+      font-size: clamp(0.95rem, 2.5vw, 1.08rem);
+      color: var(--text-muted);
+      max-width: 50ch;
+      margin-bottom: 1.75rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .hero-actions .btn {
+      flex: 1 1 auto;
+      min-width: 140px;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .spec-item strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.92rem, 3vw, 1.1rem);
+    }
+
+    .spec-item span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    /* 3D Viewer Stage */
+    .viewer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(1rem, 3vw, 1.5rem);
+      width: 100%;
+    }
+
+    .viewer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--accent);
+      background: rgba(204, 255, 0, 0.1);
+      border: 1px solid rgba(204, 255, 0, 0.25);
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stage-3d {
+      position: relative;
+      width: 100%;
+      height: clamp(230px, 54vw, 310px);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(204, 255, 0, 0.08), transparent 65%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 24px 24px,
+        #0b0b0f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .stage-3d:active {
+      cursor: grabbing;
+    }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 0.65rem;
+      left: 0.65rem;
+      background: rgba(9, 9, 11, 0.82);
+      border: 1px solid var(--border);
+      padding: 0.28rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-top: 0.85rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.35rem 0.65rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover, .pill-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(204, 255, 0, 0.08);
+    }
+
+    /* Sections */
+    .section {
+      padding: clamp(3rem, 6vw, 5rem) 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-width: 650px;
+      margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+    }
+
+    .section-title {
+      font-size: clamp(1.7rem, 5.2vw, 2.6rem);
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 0.97rem;
+    }
+
+    /* Filter Chips */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Product Catalog Grid */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .product-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .product-art {
+      position: relative;
+      background: #0c0c10;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.5rem 0.75rem;
+      margin-bottom: 1rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .badge-3d {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 0.18rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(204, 255, 0, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(204, 255, 0, 0.3);
+    }
+
+    .product-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.3rem;
+    }
+
+    .product-card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .product-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      flex-grow: 1;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .price-main {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+    }
+
+    .price-main strong {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+    }
+
+    .price-main span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .discount-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .card-actions .btn {
+      width: 100%;
+      padding: 0.65rem 0.5rem;
+      font-size: 0.82rem;
+    }
+
+    /* Product Detail Page View */
+    .detail-view {
+      padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(3rem, 6vw, 5rem);
+      min-height: calc(100vh - var(--nav-height));
+    }
+
+    .back-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(1.5rem, 4vw, 2.75rem);
+      align-items: start;
+    }
+
+    .detail-info {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.25rem, 4vw, 2rem);
+    }
+
+    .detail-title {
+      font-size: clamp(1.65rem, 5vw, 2.4rem);
+      margin-bottom: 0.5rem;
+    }
+
+    .detail-price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin: 1rem 0 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-price-box strong {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+    }
+
+    .detail-price-box s {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .swatch-section {
+      margin-bottom: 1.25rem;
+    }
+
+    .label-mono {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 0.55rem;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      background: var(--surface-elevated);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .qty-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .qty-box button {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      background: var(--surface-elevated);
+    }
+
+    .qty-box button:hover {
+      background: var(--border);
+    }
+
+    .qty-box span {
+      min-width: 38px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .detail-specs {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin: 1.25rem 0 1.5rem;
+    }
+
+    .detail-specs li {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .detail-specs small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.15rem;
+    }
+
+    .detail-cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .detail-cta-stack .btn {
+      width: 100%;
+    }
+
+    /* Pricing Bundles */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.65rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .price-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(204, 255, 0, 0.06) 0%, var(--surface) 45%);
+    }
+
+    .popular-badge {
+      position: absolute;
+      top: -11px;
+      right: 1.1rem;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+    }
+
+    .tier-name {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .price-amount {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .price-amount strong {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+    }
+
+    .price-amount span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .tier-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1.35rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .price-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+      flex-grow: 1;
+      font-size: 0.88rem;
+    }
+
+    .price-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+
+    .price-features svg {
+      width: 17px;
+      height: 17px;
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* FAQ Accordion */
+    .faq-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .faq-item[data-open="true"] {
+      border-color: var(--border-strong);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 1.15rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .faq-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .faq-item[data-open="true"] .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .faq-item[data-open="true"] .faq-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+
+    .faq-panel-inner p {
+      padding: 0 1.2rem 1.15rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Footer */
+    .footer {
+      padding: clamp(2.5rem, 6vw, 3.75rem) 0 2rem;
+      background: #060608;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .footer-brand p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 0.75rem;
+      max-width: 34ch;
+    }
+
+    .footer-col h4 {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.8rem;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .footer-col a, .footer-col li {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .footer-col a:hover {
+      color: var(--accent);
+    }
+
+    .footer-bottom {
+      padding-top: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.65rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Buy Details Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 300;
+      display: grid;
+      place-items: center;
+      padding: 0.75rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.1rem, 4vw, 1.75rem);
+      position: relative;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+    }
+
+    .modal-close:hover {
+      color: var(--text);
+      border-color: var(--text);
+    }
+
+    .order-summary-bar {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem;
+      margin-bottom: 1.15rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .order-summary-bar strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .order-summary-bar small {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .order-total-tag {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.85rem;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      background: #0b0b0f;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .pay-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .pay-option {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #0b0b0f;
+      cursor: pointer;
+    }
+
+    .pay-option.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(204, 255, 0, 0.08);
+    }
+
+    .confirm-box {
+      text-align: center;
+      padding: 1rem 0.25rem;
+    }
+
+    .confirm-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 1rem;
+      border-radius: 50%;
+      background: rgba(204, 255, 0, 0.14);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .confirm-meta {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem;
+      margin: 1rem 0 1.25rem;
+      text-align: left;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .confirm-meta strong {
+      color: var(--text);
+    }
+
+    /* Responsive */
+    @media (min-width: 640px) {
+      .catalog-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 768px) {
+      .nav-links, .nav-cta {
+        display: flex;
+      }
+
+      .menu-toggle, .mobile-drawer {
+        display: none;
+      }
+
+      .hero-actions .btn {
+        flex: 0 0 auto;
+      }
+
+      .pricing-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .footer-grid {
+        grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+
+      .catalog-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .detail-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+
+      .faq-layout {
+        grid-template-columns: 0.85fr 1.15fr;
+        align-items: start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" id="brandHomeLink" aria-label="GLOXX MART Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 10h20l-2 6a4 4 0 0 1-3.8 2.8h-1.4a3 3 0 0 1-2.8-2l-.4-1.2a.6.6 0 0 0-1.2 0l-.4 1.2a3 3 0 0 1-2.8 2H5.8A4 4 0 0 1 2 16l0-6Z" />
+            <path d="M2 10 4 6h16l2 4" />
+          </svg>
+        </span>
+        <span>GLOXX MART</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="#catalog" class="nav-home-jump">Goggles</a></li>
+          <li><a href="#pricing" class="nav-home-jump">Bundles</a></li>
+          <li><a href="#faq" class="nav-home-jump">FAQ</a></li>
+          <li><a href="#footer" class="nav-home-jump">Dispatch</a></li>
+        </ul>
+      </nav>
+
+      <a href="#catalog" class="btn btn-primary nav-cta nav-home-jump">Shop 3D Catalog</a>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobileDrawer">
+        <svg id="iconOpen" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+        <svg id="iconClose" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none;">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <a href="#catalog" class="mobile-link nav-home-jump">Goggles &amp; 3D Samples</a>
+    <a href="#pricing" class="mobile-link nav-home-jump">Pricing &amp; Bundles</a>
+    <a href="#faq" class="mobile-link nav-home-jump">Common Questions</a>
+    <a href="#footer" class="mobile-link nav-home-jump">Shipping &amp; Contact</a>
+    <a href="#catalog" class="btn btn-primary mobile-link nav-home-jump">Browse Catalog</a>
+  </div>
+
+  <!-- ================= HOME STOREFRONT VIEW ================= -->
+  <main id="homeView">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Interactive 3D Optics Store</span>
+          <h1 class="hero-title">Cut the glare. <span>Inspect in 3D.</span></h1>
+          <p class="hero-copy">
+            GLOXX MART builds shatter-resistant UV400 polycarbonate goggles for highway rides, midday sun, and night-drive glare. Rotate any frame in 3D before you buy.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#catalog" class="btn btn-primary">
+              <span>Shop 6 Samples</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </a>
+            <a href="#pricing" class="btn btn-secondary">View Value Bundles</a>
+          </div>
+
+          <div class="spec-strip">
+            <div class="spec-item">
+              <strong>UV400</strong>
+              <span>100% UVA/UVB Block</span>
+            </div>
+            <div class="spec-item">
+              <strong>360° 3D</strong>
+              <span>Live Frame Preview</span>
+            </div>
+            <div class="spec-item">
+              <strong>COD/UPI</strong>
+              <span>Pan-India Dispatch</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive 3D Hero Model -->
+        <div class="viewer-card">
+          <div class="viewer-header">
+            <span>LIVE 3D // VEX-01 SHIELD</span>
+            <span class="status-pill">INTERACTIVE 3D</span>
+          </div>
+          <div class="stage-3d" id="hero3dStage" aria-label="Interactive 3D Goggles Preview">
+            <span class="stage-hint">Drag to rotate 360°</span>
+          </div>
+          <div class="stage-controls">
+            <div class="control-group">
+              <button class="pill-btn active" id="heroSpinBtn">Auto-Spin: ON</button>
+              <button class="pill-btn" id="heroResetBtn">Reset Angle</button>
+            </div>
+            <button class="btn btn-primary btn-sm" id="heroInspectBtn">Open Full Page →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Goggles Catalog (6 Samples with Prices) -->
+    <section class="section" id="catalog">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Goggles Samples</span>
+          <h2 class="section-title">Click any pair to open its 3D page &amp; buy details.</h2>
+          <p class="section-sub">
+            Every sample includes a live 3D inspection view, lens tint switcher, full technical specs, and instant COD/UPI checkout.
+          </p>
+        </div>
+
+        <div class="filter-bar" id="filterBar">
+          <button class="pill-btn active" data-filter="all">All (6)</button>
+          <button class="pill-btn" data-filter="wrap">Riding Wrap</button>
+          <button class="pill-btn" data-filter="square">Street Square</button>
+          <button class="pill-btn" data-filter="aviator">Night &amp; Touring</button>
+        </div>
+
+        <div class="catalog-grid" id="catalogGrid">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Bundles -->
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Direct-to-Buyer Pricing</span>
+          <h2 class="section-title">Save more with multi-pair kits.</h2>
+          <p class="section-sub">
+            Every order ships in a crush-proof EVA zip case with a microfiber pouch and polarization test card.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <span class="tier-name">Solo Pair</span>
+            <div class="price-amount">
+              <strong>₹1,199</strong>
+              <span>₹1,699</span>
+            </div>
+            <p class="tier-desc">Choose any single GLOXX frame for daily commute or weekend rides.</p>
+            <ul class="price-features">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>1x GLOXX UV400 Goggles</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>Hard EVA travel case &amp; cloth</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>Free tracked shipping</span></li>
+            </ul>
+            <button class="btn btn-secondary bundle-buy-btn" data-name="Solo Pair Kit" data-price="1199" data-variant="Any 1 Standard Frame">Buy Solo Kit</button>
+          </div>
+
+          <div class="price-card featured">
+            <span class="popular-badge">Best Value</span>
+            <span class="tier-name">Day &amp; Night Duo</span>
+            <div class="price-amount">
+              <strong>₹2,099</strong>
+              <span>₹3,398</span>
+            </div>
+            <p class="tier-desc">Pair a polarized daytime frame with KRONOS night-drive optics and save ₹1,299.</p>
+            <ul class="price-features">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>Any 2x GLOXX Goggles</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>2x EVA cases + anti-fog spray</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>6-month hinge warranty</span></li>
+            </ul>
+            <button class="btn btn-primary bundle-buy-btn" data-name="Day & Night Duo Bundle" data-price="2099" data-variant="Day Polarized + Night Amber">Buy Duo Bundle</button>
+          </div>
+
+          <div class="price-card">
+            <span class="tier-name">Full Arsenal 3-Pack</span>
+            <div class="price-amount">
+              <strong>₹2,999</strong>
+              <span>₹5,097</span>
+            </div>
+            <p class="tier-desc">Three flagship frames—Wrap, Square, and Night-Drive—in one rotation.</p>
+            <ul class="price-features">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>3x GLOXX Flagship Goggles</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>3-slot collector travel vault</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" /></svg><span>1-year lens replacement cover</span></li>
+            </ul>
+            <button class="btn btn-secondary bundle-buy-btn" data-name="Full Arsenal 3-Pack" data-price="2999" data-variant="VEX-01 + MONOLITH + KRONOS">Buy 3-Pack</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container faq-layout">
+        <div>
+          <span class="eyebrow">Straight Answers</span>
+          <h2 class="section-title">Questions before you buy.</h2>
+          <p class="section-sub">Lens verification, helmet fit, and 7-day exchanges explained clearly.</p>
+        </div>
+
+        <div class="faq-list" id="faqAccordion">
+          <div class="faq-item" data-open="true">
+            <button class="faq-trigger" aria-expanded="true">
+              <span>How do I verify the lenses are genuinely polarized and UV400?</span>
+              <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <div class="faq-panel"><div class="faq-panel-inner">
+              <p>Every box includes a polarization test card—look through the lens to reveal the hidden graphic. You can also rotate the goggles 90° in front of an LCD screen and watch the glare block out.</p>
+            </div></div>
+          </div>
+
+          <div class="faq-item" data-open="false">
+            <button class="faq-trigger" aria-expanded="false">
+              <span>Will the wrap frames fit inside a full-face riding helmet?</span>
+              <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <div class="faq-panel"><div class="faq-panel-inner">
+              <p>Yes. Our wrap models use 3.2mm flat TR90 temple arms engineered to slide cleanly between your head and cheek pads without pinching behind the ears.</p>
+            </div></div>
+          </div>
+
+          <div class="faq-item" data-open="false">
+            <button class="faq-trigger" aria-expanded="false">
+              <span>Do you offer Cash on Delivery (COD) and free exchanges?</span>
+              <svg class="faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <div class="faq-panel"><div class="faq-panel-inner">
+              <p>Both UPI prepaid and COD are available across 19,000+ Indian pin codes. If a frame doesn't suit your face, you get a free 7-day swap with reverse pickup.</p>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= DEDICATED PRODUCT DETAIL PAGE VIEW ================= -->
+  <section id="productDetailView" class="detail-view hidden" aria-label="Product Detail Page">
+    <div class="container">
+      <div class="back-bar">
+        <button class="btn btn-secondary btn-sm" id="backToCatalogBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+          <span>Back to All Goggles</span>
+        </button>
+        <span class="status-pill" id="detailStockBadge">IN STOCK • SHIPS TODAY</span>
+      </div>
+
+      <div class="detail-grid">
+        <!-- Left: Interactive 3D Viewer for selected product -->
+        <div class="viewer-card">
+          <div class="viewer-header">
+            <span id="detailModelCode">3D INSPECTOR // MODEL</span>
+            <span class="status-pill">360° LIVE 3D</span>
+          </div>
+          <div class="stage-3d" id="detail3dStage">
+            <span class="stage-hint">Drag to rotate • Switch tint on right</span>
+          </div>
+          <div class="stage-controls">
+            <div class="control-group">
+              <button class="pill-btn active" id="detailSpinBtn">Auto-Spin: ON</button>
+              <button class="pill-btn" id="detailResetBtn">Reset Angle</button>
+            </div>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);" id="detailActiveTintLabel">Tint: Default</span>
+          </div>
+        </div>
+
+        <!-- Right: Product Info, Swatches, Specs, & Buy Details Trigger -->
+        <div class="detail-info">
+          <span class="eyebrow" id="detailCategory">CATEGORY</span>
+          <h1 class="detail-title" id="detailTitle">Product Name</h1>
+          <p style="color:var(--text-muted);font-size:0.95rem;" id="detailDesc"></p>
+
+          <div class="detail-price-box">
+            <strong id="detailPrice">₹1,199</strong>
+            <s id="detailMrp">₹1,699</s>
+            <span class="status-pill" id="detailDiscount">SAVE 29%</span>
+          </div>
+
+          <div class="swatch-section">
+            <span class="label-mono">Select Lens Tint (Updates 3D Model Live)</span>
+            <div class="swatch-row" id="detailSwatches"></div>
+          </div>
+
+          <div class="qty-row">
+            <span class="label-mono" style="margin:0;">Quantity:</span>
+            <div class="qty-box">
+              <button type="button" id="qtyMinus" aria-label="Decrease quantity">−</button>
+              <span id="qtyValue">1</span>
+              <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+
+          <ul class="detail-specs" id="detailSpecs"></ul>
+
+          <div class="detail-cta-stack">
+            <button class="btn btn-primary" id="openBuyDetailsBtn">
+              <span>Buy Now — Enter Delivery Details</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+            </button>
+            <button class="btn btn-secondary" id="detailBackBottomBtn">Compare Other Samples</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer" id="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#home" class="brand nav-home-jump">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 10h20l-2 6a4 4 0 0 1-3.8 2.8h-1.4a3 3 0 0 1-2.8-2l-.4-1.2a.6.6 0 0 0-1.2 0l-.4 1.2a3 3 0 0 1-2.8 2H5.8A4 4 0 0 1 2 16l0-6Z" />
+              </svg>
+            </span>
+            <span>GLOXX MART</span>
+          </a>
+          <p>High-contrast UV400 goggles and interactive 3D performance eyewear built for daily sun, wind, and night glare.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Samples</h4>
+          <ul>
+            <li><a href="#product/vex-01">VEX-01 Polarized Wrap</a></li>
+            <li><a href="#product/monolith">MONOLITH Matte Square</a></li>
+            <li><a href="#product/kronos">KRONOS Night-Drive</a></li>
+            <li><a href="#product/apex-x">APEX-X Fire Shield</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Support</h4>
+          <ul>
+            <li><a href="#faq" class="nav-home-jump">Polarization Check</a></li>
+            <li><a href="#faq" class="nav-home-jump">7-Day Free Swap</a></li>
+            <li><a href="#pricing" class="nav-home-jump">Value Bundles</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Dispatch</h4>
+          <ul>
+            <li>support@gloxxmart.in</li>
+            <li>Mon–Sat, 10 AM – 7 PM IST</li>
+            <li>Same-day dispatch before 3 PM</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> GLOXX MART Optics. All rights reserved.</span>
+        <span>3D WebGL Preview + Zero Broken External Images.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= BUY DETAILS CHECKOUT MODAL ================= -->
+  <div class="modal-backdrop" id="buyModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="buyModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow" style="margin-bottom:0.2rem;">Buy Details</span>
+          <h3 id="buyModalTitle">Complete Your Order</h3>
+        </div>
+        <button class="modal-close" id="closeModalBtn" aria-label="Close Checkout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+        </button>
+      </div>
+
+      <!-- Checkout Form Step -->
+      <div id="checkoutFormStep">
+        <div class="order-summary-bar">
+          <div>
+            <strong id="summaryItemName">VEX-01 Polarized Wrap</strong>
+            <small id="summaryItemMeta">Tint: Acid Lime • Qty: 1 • Free Shipping</small>
+          </div>
+          <span class="order-total-tag" id="summaryTotal">₹1,199</span>
+        </div>
+
+        <form id="buyDetailsForm" class="form-grid">
+          <div class="field">
+            <label for="buyerName">Full Name *</label>
+            <input type="text" id="buyerName" required placeholder="e.g. Aarav Sharma" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="buyerPhone">Mobile Number *</label>
+              <input type="tel" id="buyerPhone" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit number" />
+            </div>
+            <div class="field">
+              <label for="buyerPin">PIN Code *</label>
+              <input type="text" id="buyerPin" required pattern="[0-9]{6}" maxlength="6" placeholder="e.g. 151101" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="buyerAddress">Delivery Address (House No, Street, Landmark) *</label>
+            <textarea id="buyerAddress" rows="2" required placeholder="House / Flat No, Area, City, State"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Payment Method</label>
+            <div class="pay-options" id="payOptions">
+              <button type="button" class="pay-option active" data-pay="Cash on Delivery (COD)">Cash on Delivery</button>
+              <button type="button" class="pay-option" data-pay="UPI Prepaid (Instant)">UPI Prepaid</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.35rem;">
+            Confirm Order Details
+          </button>
+        </form>
+      </div>
+
+      <!-- Confirmation Step -->
+      <div id="checkoutConfirmStep" class="confirm-box hidden">
+        <div class="confirm-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+        </div>
+        <h3 style="margin-bottom:0.35rem;">Order Summary Ready</h3>
+        <p style="color:var(--text-muted);font-size:0.88rem;">Your order ID is <strong style="color:var(--accent);" id="confirmOrderId">#GLX-00000</strong>.</p>
+        <div class="confirm-meta" id="confirmDetailsText"></div>
+        <div style="display:flex;flex-direction:column;gap:0.6rem;">
+          <button class="btn btn-primary" id="copyOrderBtn" style="width:100%;">Copy Order Summary</button>
+          <button class="btn btn-secondary" id="doneModalBtn" style="width:100%;">Continue Shopping</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // ============================================================
+      // 1. GOGGLES SAMPLE CATALOG DATA (6 Models)
+      // ============================================================
+      const PRODUCTS = [
+        {
+          id: 'vex-01',
+          name: 'VEX-01 Polarized Wrap',
+          category: 'Riding & Sport',
+          style: 'wrap',
+          price: 1199,
+          mrp: 1699,
+          desc: 'Full-perimeter wind seal and glare-killing wraparound shield engineered for two-wheelers, cycling, and harsh midday asphalt.',
+          frameColor: '#18181f',
+          specs: [
+            { k: 'Lens', v: 'TAC Polarized UV400' },
+            { k: 'Weight', v: '24g TR90 Flex' },
+            { k: 'Fit', v: 'Helmet-Friendly Arms' },
+            { k: 'Impact', v: 'ANSI Z87.1 Rated' }
+          ],
+          tints: [
+            { name: 'Acid Lime Mirror', hex: '#ccff00', opacity: 0.84 },
+            { name: 'Stealth Smoke', hex: '#1c1c24', opacity: 0.90 },
+            { name: 'Cobalt Blue', hex: '#2563eb', opacity: 0.85 }
+          ]
+        },
+        {
+          id: 'monolith',
+          name: 'MONOLITH Matte Square',
+          category: 'Daily Streetwear',
+          style: 'square',
+          price: 1099,
+          mrp: 1599,
+          desc: 'Sharp geometric silhouette in matte carbon finish. Cuts reflected glare off car hoods and glass without distorting screen colors.',
+          frameColor: '#141418',
+          specs: [
+            { k: 'Lens', v: 'Polarized Hydrophobic' },
+            { k: 'Weight', v: '27g Matte Carbon' },
+            { k: 'Hinges', v: '5-Barrel Steel' },
+            { k: 'Coating', v: 'Anti-Scratch 4H' }
+          ],
+          tints: [
+            { name: 'Obsidian Black', hex: '#18181f', opacity: 0.92 },
+            { name: 'Emerald Tint', hex: '#10b981', opacity: 0.84 },
+            { name: 'Cyber Lime', hex: '#a3e635', opacity: 0.80 }
+          ]
+        },
+        {
+          id: 'kronos',
+          name: 'KRONOS Amber Night-Drive',
+          category: 'Night & Fog Optics',
+          style: 'aviator',
+          price: 1249,
+          mrp: 1799,
+          desc: 'High-contrast amber-yellow polarized lens tuned to soften blinding oncoming LED high beams and sharpen wet road edges in fog.',
+          frameColor: '#27272f',
+          specs: [
+            { k: 'Lens', v: 'High-Contrast Amber' },
+            { k: 'Weight', v: '22g Alloy Bridge' },
+            { k: 'Coating', v: 'Anti-Reflective Inner' },
+            { k: 'Venting', v: 'Anti-Fog Channels' }
+          ],
+          tints: [
+            { name: 'Night Amber', hex: '#facc15', opacity: 0.72 },
+            { name: 'Dusk Copper', hex: '#f97316', opacity: 0.78 },
+            { name: 'Clear Anti-Glare', hex: '#cbd5e1', opacity: 0.45 }
+          ]
+        },
+        {
+          id: 'apex-x',
+          name: 'APEX-X Fire Mirror Shield',
+          category: 'High-Glare Moto',
+          style: 'wrap',
+          price: 1499,
+          mrp: 2199,
+          desc: 'Oversized panoramic visor with multi-layer crimson REVO mirror coating for desert highways, snow glare, and track days.',
+          frameColor: '#111115',
+          specs: [
+            { k: 'Lens', v: 'REVO Red Mirror UV400' },
+            { k: 'Weight', v: '26g Reinforced TR90' },
+            { k: 'Grip', v: 'Hydrophilic Nose Pad' },
+            { k: 'FOV', v: '180° Wide Panoramic' }
+          ],
+          tints: [
+            { name: 'Crimson Fire', hex: '#ef4444', opacity: 0.86 },
+            { name: 'Solar Orange', hex: '#f97316', opacity: 0.84 },
+            { name: 'Dark Smoke', hex: '#1e1e26', opacity: 0.92 }
+          ]
+        },
+        {
+          id: 'cyber-04',
+          name: 'CYBER-04 Ice Polarized',
+          category: 'Coastal & Highway',
+          style: 'square',
+          price: 1299,
+          mrp: 1899,
+          desc: 'Cool arctic-blue mirror lenses set in a crisp angular frame. Eliminates harsh water and asphalt shimmer with zero eye fatigue.',
+          frameColor: '#1c1c24',
+          specs: [
+            { k: 'Lens', v: 'Arctic Mirror Polarized' },
+            { k: 'Weight', v: '25g Matte Composite' },
+            { k: 'Protection', v: 'UV400 + Salt Resistant' },
+            { k: 'Fit', v: 'Medium to Wide' }
+          ],
+          tints: [
+            { name: 'Arctic Blue', hex: '#38bdf8', opacity: 0.84 },
+            { name: 'Deep Navy', hex: '#1d4ed8', opacity: 0.88 },
+            { name: 'Silver Chrome', hex: '#94a3b8', opacity: 0.86 }
+          ]
+        },
+        {
+          id: 'stealth-99',
+          name: 'STEALTH-99 Titanium Touring',
+          category: 'Classic Touring',
+          style: 'aviator',
+          price: 1399,
+          mrp: 1999,
+          desc: 'Featherweight double-bridge metal touring frame paired with G-15 dark green polarized optics for true-color daylight clarity.',
+          frameColor: '#3f3f4a',
+          specs: [
+            { k: 'Lens', v: 'G-15 Dark Green UV400' },
+            { k: 'Weight', v: '21g Titanium Alloy' },
+            { k: 'Bridge', v: 'Double Bar + Silicone' },
+            { k: 'Case', v: 'Crush-Proof EVA Vault' }
+          ],
+          tints: [
+            { name: 'G-15 Dark Green', hex: '#15803d', opacity: 0.88 },
+            { name: 'Gunmetal Smoke', hex: '#334155', opacity: 0.90 },
+            { name: 'Gold Mirror', hex: '#eab308', opacity: 0.82 }
+          ]
+        }
+      ];
+
+      // ============================================================
+      // 2. INLINE SVG GENERATOR FOR CATALOG CARDS
+      // ============================================================
+      function getCardSvg(style, tintHex) {
+        if (style === 'wrap') {
+          return `
+            <svg width="150" height="68" viewBox="0 0 150 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M10 20C10 13 19 10 34 10H116C131 10 140 13 140 20L133 46C131 53 120 57 104 57H90C81 57 79 46 75 46C71 46 69 57 60 57H46C30 57 19 53 17 46L10 20Z" fill="${tintHex}" fill-opacity="0.22" stroke="${tintHex}" stroke-width="2.4" />
+              <path d="M30 16L21 49" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="4" stroke-linecap="round" />
+              <path d="M104 16L95 49" stroke="${tintHex}" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+            </svg>`;
+        }
+        if (style === 'square') {
+          return `
+            <svg width="150" height="68" viewBox="0 0 150 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="14" y="14" width="50" height="38" rx="7" fill="${tintHex}" fill-opacity="0.25" stroke="#FAFAFA" stroke-width="2.2" />
+              <rect x="86" y="14" width="50" height="38" rx="7" fill="${tintHex}" fill-opacity="0.25" stroke="#FAFAFA" stroke-width="2.2" />
+              <path d="M64 26H86" stroke="${tintHex}" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M26 20L20 44" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round" />
+              <path d="M98 20L92 44" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round" />
+            </svg>`;
+        }
+        return `
+          <svg width="150" height="68" viewBox="0 0 150 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M14 23C14 15 23 12 40 12C56 12 64 17 66 29C67 41 58 53 40 53C22 53 14 41 14 23Z" fill="${tintHex}" fill-opacity="0.26" stroke="${tintHex}" stroke-width="2.2" />
+            <path d="M136 23C136 15 127 12 110 12C94 12 86 17 84 29C83 41 92 53 110 53C128 53 136 41 136 23Z" fill="${tintHex}" fill-opacity="0.26" stroke="${tintHex}" stroke-width="2.2" />
+            <path d="M62 20H88" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" />
+            <path d="M65 27C71 23 79 23 85 27" stroke="${tintHex}" stroke-width="2.2" stroke-linecap="round" />
+          </svg>`;
+      }
+
+      // ============================================================
+      // 3. PROCEDURAL 3D GOGGLES VIEWER (Three.js WebGL)
+      // ============================================================
+      function createGoggles3DViewer(containerEl) {
+        if (!window.THREE) {
+          containerEl.innerHTML = '<div style="display:grid;place-items:center;height:100%;color:#a1a1aa;font-size:0.85rem;padding:1rem;text-align:center;">3D WebGL engine offline — connect to internet to inspect 3D model.</div>';
+          return { setProduct: () => {}, toggleSpin: () => false, reset: () => {} };
+        }
+
+        const scene = new THREE.Scene();
+        const width = containerEl.clientWidth || 320;
+        const height = containerEl.clientHeight || 260;
+
+        const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+        camera.position.set(0, 0.25, 5.4);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+        containerEl.insertBefore(renderer.domElement, containerEl.firstChild);
+
+        // Lighting
+        const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+        keyLight.position.set(4, 6, 5);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xccff00, 0.9);
+        rimLight.position.set(-5, 2, -4);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0x38bdf8, 0.55, 18);
+        fillLight.position.set(0, -3, 4);
+        scene.add(fillLight);
+
+        const rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        let autoSpin = true;
+        let isDragging = false;
+        let prevX = 0;
+        let prevY = 0;
+        let targetRotY = -0.35;
+        let targetRotX = 0.12;
+
+        function buildModel(style, frameHex, tintHex, tintOpacity) {
+          while (rootGroup.children.length > 0) {
+            const obj = rootGroup.children[0];
+            rootGroup.remove(obj);
+          }
+
+          const frameMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(frameHex || '#18181f'),
+            roughness: 0.35,
+            metalness: 0.45
+          });
+
+          const accentMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(tintHex || '#ccff00'),
+            roughness: 0.25,
+            metalness: 0.7
+          });
+
+          const lensMat = new THREE.MeshPhongMaterial({
+            color: new THREE.Color(tintHex || '#ccff00'),
+            emissive: new THREE.Color(tintHex || '#111111'),
+            emissiveIntensity: 0.12,
+            specular: new THREE.Color('#ffffff'),
+            shininess: 140,
+            transparent: true,
+            opacity: tintOpacity || 0.85,
+            side: THREE.DoubleSide
+          });
+
+          const goggles = new THREE.Group();
+
+          if (style === 'wrap') {
+            // Curved panoramic shield lens
+            const shieldGeo = new THREE.CylinderGeometry(1.75, 1.75, 0.88, 36, 1, true, -0.95, 1.9);
+            const shield = new THREE.Mesh(shieldGeo, lensMat);
+            shield.position.set(0, 0.04, -1.15);
+            goggles.add(shield);
+
+            // Top brow frame bar
+            const topBarGeo = new THREE.TorusGeometry(1.78, 0.065, 12, 36, 1.96);
+            const topBar = new THREE.Mesh(topBarGeo, frameMat);
+            topBar.rotation.x = Math.PI / 2;
+            topBar.rotation.z = -Math.PI / 2 - 0.98;
+            topBar.position.set(0, 0.48, -1.15);
+            goggles.add(topBar);
+
+            // Bottom rim accent
+            const botBarGeo = new THREE.TorusGeometry(1.78, 0.045, 10, 36, 1.92);
+            const botBar = new THREE.Mesh(botBarGeo, accentMat);
+            botBar.rotation.x = Math.PI / 2;
+            botBar.rotation.z = -Math.PI / 2 - 0.96;
+            botBar.position.set(0, -0.4, -1.15);
+            goggles.add(botBar);
+
+            // Nose bridge rubber
+            const nose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.18), frameMat);
+            nose.position.set(0, -0.26, 0.56);
+            goggles.add(nose);
+          } else if (style === 'square') {
+            // Dual angular square frames
+            [-0.78, 0.78].forEach((x) => {
+              const lens = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.82, 0.07), lensMat);
+              lens.position.set(x, 0, 0.52);
+              goggles.add(lens);
+
+              // Frame bars around each lens
+              const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.14), frameMat);
+              top.position.set(x, 0.44, 0.52);
+              goggles.add(top);
+
+              const bot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.11, 0.14), frameMat);
+              bot.position.set(x, -0.44, 0.52);
+              goggles.add(bot);
+
+              const outer = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.98, 0.14), frameMat);
+              outer.position.set(x + (x > 0 ? 0.6 : -0.6), 0, 0.52);
+              goggles.add(outer);
+
+              const inner = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.98, 0.14), frameMat);
+              inner.position.set(x + (x > 0 ? -0.6 : 0.6), 0, 0.52);
+              goggles.add(inner);
+            });
+
+            // Center bridge
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.13), accentMat);
+            bridge.position.set(0, 0.18, 0.52);
+            goggles.add(bridge);
+          } else {
+            // Aviator / Night-Drive rounded dual lenses with double bridge
+            [-0.76, 0.76].forEach((x) => {
+              const lensGeo = new THREE.CylinderGeometry(0.58, 0.54, 0.06, 28);
+              lensGeo.scale(1.06, 1, 0.88);
+              const lens = new THREE.Mesh(lensGeo, lensMat);
+              lens.rotation.x = Math.PI / 2;
+              lens.position.set(x, -0.02, 0.52);
+              goggles.add(lens);
+
+              const rimGeo = new THREE.TorusGeometry(0.58, 0.045, 12, 32);
+              rimGeo.scale(1.06, 0.88, 1);
+              const rim = new THREE.Mesh(rimGeo, frameMat);
+              rim.position.set(x, -0.02, 0.52);
+              goggles.add(rim);
+            });
+
+            // Double bridge bars
+            const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.35, 12), frameMat);
+            topBar.rotation.z = Math.PI / 2;
+            topBar.position.set(0, 0.42, 0.52);
+            goggles.add(topBar);
+
+            const midBar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 12), accentMat);
+            midBar.rotation.z = Math.PI / 2;
+            midBar.position.set(0, 0.15, 0.52);
+            goggles.add(midBar);
+          }
+
+          // Temple Arms (Left & Right)
+          [-1, 1].forEach((side) => {
+            const xPos = style === 'wrap' ? side * 1.44 : side * 1.39;
+            const zStart = style === 'wrap' ? -0.15 : 0.48;
+
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 2.05), frameMat);
+            arm.position.set(xPos, 0.16, zStart - 1.0);
+            goggles.add(arm);
+
+            // Hinge accent
+            const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.22), accentMat);
+            hinge.position.set(xPos, 0.16, zStart - 0.12);
+            goggles.add(hinge);
+
+            // Ear hook tip
+            const tip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.18), frameMat);
+            tip.position.set(xPos, 0.02, zStart - 2.0);
+            tip.rotation.x = 0.4;
+            goggles.add(tip);
+          });
+
+          goggles.position.z = 0.45;
+          rootGroup.add(goggles);
+        }
+
+        // Pointer drag rotation
+        containerEl.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          prevX = e.clientX;
+          prevY = e.clientY;
+          containerEl.setPointerCapture(e.pointerId);
+        });
+
+        containerEl.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          targetRotY += dx * 0.012;
+          targetRotX = Math.max(-0.75, Math.min(0.75, targetRotX + dy * 0.009));
+          prevX = e.clientX;
+          prevY = e.clientY;
+        });
+
+        containerEl.addEventListener('pointerup', () => { isDragging = false; });
+        containerEl.addEventListener('pointercancel', () => { isDragging = false; });
+
+        // Resize handling (ensures zero overflow on 360px screens)
+        const handleResize = () => {
+          const w = containerEl.clientWidth;
+          const h = containerEl.clientHeight;
+          if (!w || !h) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        };
+        window.addEventListener('resize', handleResize);
+
+        // Render loop
+        function animate() {
+          requestAnimationFrame(animate);
+          if (autoSpin && !isDragging) {
+            targetRotY += 0.008;
+          }
+          rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.1;
+          rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.1;
+          renderer.render(scene, camera);
+        }
+        animate();
+
+        return {
+          setProduct(product, tintIndex = 0) {
+            const tint = product.tints[tintIndex] || product.tints[0];
+            buildModel(product.style, product.frameColor, tint.hex, tint.opacity);
+            handleResize();
+          },
+          toggleSpin() {
+            autoSpin = !autoSpin;
+            return autoSpin;
+          },
+          reset() {
+            targetRotY = -0.35;
+            targetRotX = 0.12;
+          },
+          resize: handleResize
+        };
+      }
+
+      // ============================================================
+      // 4. RENDER CATALOG CARDS
+      // ============================================================
+      const catalogGrid = document.getElementById('catalogGrid');
+
+      function renderCatalog(filter = 'all') {
+        const list = filter === 'all' ? PRODUCTS : PRODUCTS.filter((p) => p.style === filter);
+        catalogGrid.innerHTML = list.map((p) => {
+          const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+          return `
+            <article class="product-card" data-product-id="${p.id}">
+              <div class="product-art">
+                <span class="badge-3d">3D VIEW</span>
+                ${getCardSvg(p.style, p.tints[0].hex)}
+              </div>
+              <span class="product-tag">${p.category}</span>
+              <h3>${p.name}</h3>
+              <p>${p.desc}</p>
+              <div class="price-row">
+                <div class="price-main">
+                  <strong>₹${p.price.toLocaleString('en-IN')}</strong>
+                  <span>₹${p.mrp.toLocaleString('en-IN')}</span>
+                </div>
+                <span class="discount-tag">${discount}% OFF</span>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary open-detail-btn" data-id="${p.id}">Inspect 3D</button>
+                <button type="button" class="btn btn-primary quick-buy-btn" data-id="${p.id}">Buy Now</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      renderCatalog('all');
+
+      // Filter buttons
+      document.getElementById('filterBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        document.querySelectorAll('#filterBar .pill-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCatalog(btn.dataset.filter);
+      });
+
+      // ============================================================
+      // 5. PRODUCT DETAIL PAGE ROUTING & STATE
+      // ============================================================
+      const homeView = document.getElementById('homeView');
+      const productDetailView = document.getElementById('productDetailView');
+      let heroViewer = null;
+      let detailViewer = null;
+      let activeProduct = PRODUCTS[0];
+      let activeTintIndex = 0;
+      let activeQty = 1;
+
+      function openProductPage(productId, pushHash = true) {
+        const prod = PRODUCTS.find((p) => p.id === productId);
+        if (!prod) return;
+
+        activeProduct = prod;
+        activeTintIndex = 0;
+        activeQty = 1;
+
+        document.getElementById('detailModelCode').textContent = `3D INSPECTOR // ${prod.id.toUpperCase()}`;
+        document.getElementById('detailCategory').textContent = prod.category;
+        document.getElementById('detailTitle').textContent = prod.name;
+        document.getElementById('detailDesc').textContent = prod.desc;
+        document.getElementById('detailPrice').textContent = `₹${prod.price.toLocaleString('en-IN')}`;
+        document.getElementById('detailMrp').textContent = `₹${prod.mrp.toLocaleString('en-IN')}`;
+        const disc = Math.round(((prod.mrp - prod.price) / prod.mrp) * 100);
+        document.getElementById('detailDiscount').textContent = `SAVE ${disc}%`;
+        document.getElementById('qtyValue').textContent = '1';
+
+        // Specs
+        document.getElementById('detailSpecs').innerHTML = prod.specs.map((s) => `
+          <li><small>${s.k}</small><strong>${s.v}</strong></li>
+        `).join('');
+
+        // Swatches
+        renderDetailSwatches();
+
+        // Toggle views
+        homeView.classList.add('hidden');
+        productDetailView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+
+        if (pushHash) {
+          history.pushState({ productId }, '', `#product/${productId}`);
+        }
+
+        // Init or update 3D viewer on detail page
+        requestAnimationFrame(() => {
+          if (!detailViewer) {
+            detailViewer = createGoggles3DViewer(document.getElementById('detail3dStage'));
+          }
+          detailViewer.setProduct(prod, activeTintIndex);
+          detailViewer.reset();
+        });
+      }
+
+      function renderDetailSwatches() {
+        const container = document.getElementById('detailSwatches');
+        document.getElementById('detailActiveTintLabel').textContent = `Tint: ${activeProduct.tints[activeTintIndex].name}`;
+        container.innerHTML = activeProduct.tints.map((t, i) => `
+          <button type="button" class="swatch-btn ${i === activeTintIndex ? 'active' : ''}" data-tint-index="${i}">
+            <span class="swatch-dot" style="background:${t.hex};"></span>
+            <span>${t.name}</span>
+          </button>
+        `).join('');
+      }
+
+      document.getElementById('detailSwatches').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-tint-index]');
+        if (!btn) return;
+        activeTintIndex = Number(btn.dataset.tintIndex);
+        renderDetailSwatches();
+        if (detailViewer) {
+          detailViewer.setProduct(activeProduct, activeTintIndex);
+        }
+      });
+
+      document.getElementById('qtyMinus').addEventListener('click', () => {
+        if (activeQty > 1) {
+          activeQty--;
+          document.getElementById('qtyValue').textContent = String(activeQty);
+        }
+      });
+
+      document.getElementById('qtyPlus').addEventListener('click', () => {
+        if (activeQty < 10) {
+          activeQty++;
+          document.getElementById('qtyValue').textContent = String(activeQty);
+        }
+      });
+
+      function showHomePage(scrollTarget = null) {
+        productDetailView.classList.add('hidden');
+        homeView.classList.remove('hidden');
+        if (location.hash.startsWith('#product/')) {
+          history.pushState({}, '', '#home');
+        }
+        requestAnimationFrame(() => {
+          if (heroViewer) heroViewer.resize();
+          if (scrollTarget) {
+            const el = document.querySelector(scrollTarget);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      }
+
+      // Click handlers for catalog cards
+      catalogGrid.addEventListener('click', (e) => {
+        const buyBtn = e.target.closest('.quick-buy-btn');
+        if (buyBtn) {
+          e.stopPropagation();
+          const prod = PRODUCTS.find((p) => p.id === buyBtn.dataset.id);
+          if (prod) openBuyModal(prod.name, prod.tints[0].name, prod.price, 1);
+          return;
+        }
+        const card = e.target.closest('.product-card');
+        if (card) {
+          openProductPage(card.dataset.productId);
+        }
+      });
+
+      document.getElementById('backToCatalogBtn').addEventListener('click', () => showHomePage('#catalog'));
+      document.getElementById('detailBackBottomBtn').addEventListener('click', () => showHomePage('#catalog'));
+      document.getElementById('brandHomeLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        showHomePage();
+      });
+
+      document.querySelectorAll('.nav-home-jump').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const href = link.getAttribute('href');
+          if (!productDetailView.classList.contains('hidden')) {
+            e.preventDefault();
+            showHomePage(href && href.startsWith('#') ? href : null);
+          }
+        });
+      });
+
+      // Handle browser back/forward & footer product links
+      window.addEventListener('hashchange', () => {
+        if (location.hash.startsWith('#product/')) {
+          const id = location.hash.replace('#product/', '');
+          openProductPage(id, false);
+        } else if (!productDetailView.classList.contains('hidden')) {
+          productDetailView.classList.add('hidden');
+          homeView.classList.remove('hidden');
+          if (heroViewer) heroViewer.resize();
+        }
+      });
+
+      // ============================================================
+      // 6. BUY DETAILS CHECKOUT MODAL
+      // ============================================================
+      const buyModal = document.getElementById('buyModal');
+      const checkoutFormStep = document.getElementById('checkoutFormStep');
+      const checkoutConfirmStep = document.getElementById('checkoutConfirmStep');
+      const buyDetailsForm = document.getElementById('buyDetailsForm');
+      let currentOrder = { name: '', variant: '', unitPrice: 0, qty: 1, payment: 'Cash on Delivery (COD)' };
+      let lastOrderSummaryText = '';
+
+      function openBuyModal(name, variant, unitPrice, qty) {
+        currentOrder = { name, variant, unitPrice, qty, payment: 'Cash on Delivery (COD)' };
+        const total = unitPrice * qty;
+
+        document.getElementById('summaryItemName').textContent = name;
+        document.getElementById('summaryItemMeta').textContent = `${variant} • Qty: ${qty} • Free Shipping`;
+        document.getElementById('summaryTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+
+        // Reset steps
+        checkoutFormStep.classList.remove('hidden');
+        checkoutConfirmStep.classList.add('hidden');
+        document.querySelectorAll('#payOptions .pay-option').forEach((b, idx) => {
+          b.classList.toggle('active', idx === 0);
+        });
+
+        buyModal.classList.add('open');
+        buyModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeBuyModal() {
+        buyModal.classList.remove('open');
+        buyModal.setAttribute('aria-hidden', 'true');
+      }
+
+      document.getElementById('openBuyDetailsBtn').addEventListener('click', () => {
+        const tintName = activeProduct.tints[activeTintIndex].name;
+        openBuyModal(activeProduct.name, `Tint: ${tintName}`, activeProduct.price, activeQty);
+      });
+
+      document.querySelectorAll('.bundle-buy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openBuyModal(btn.dataset.name, btn.dataset.variant, Number(btn.dataset.price), 1);
+        });
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeBuyModal);
+      document.getElementById('doneModalBtn').addEventListener('click', closeBuyModal);
+      buyModal.addEventListener('click', (e) => {
+        if (e.target === buyModal) closeBuyModal();
+      });
+
+      document.getElementById('payOptions').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pay-option');
+        if (!btn) return;
+        document.querySelectorAll('#payOptions .pay-option').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentOrder.payment = btn.dataset.pay;
+      });
+
+      buyDetailsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('buyerName').value.trim();
+        const phone = document.getElementById('buyerPhone').value.trim();
+        const pin = document.getElementById('buyerPin').value.trim();
+        const address = document.getElementById('buyerAddress').value.trim();
+        const total = currentOrder.unitPrice * currentOrder.qty;
+        const orderId = 'GLX-' + Math.floor(10000 + Math.random() * 90000);
+
+        document.getElementById('confirmOrderId').textContent = `#${orderId}`;
+        document.getElementById('confirmDetailsText').innerHTML = `
+          <strong>Item:</strong> ${currentOrder.name} (${currentOrder.variant}) × ${currentOrder.qty}<br/>
+          <strong>Total Payable:</strong> ₹${total.toLocaleString('en-IN')} (${currentOrder.payment})<br/>
+          <strong>Recipient:</strong> ${name} (+91 ${phone})<br/>
+          <strong>Address:</strong> ${address}, PIN ${pin}
+        `;
+
+        lastOrderSummaryText = `GLOXX MART Order #${orderId}\nItem: ${currentOrder.name} (${currentOrder.variant}) x${currentOrder.qty}\nTotal: ₹${total} (${currentOrder.payment})\nName: ${name}\nPhone: +91 ${phone}\nAddress: ${address}, PIN ${pin}`;
+
+        checkoutFormStep.classList.add('hidden');
+        checkoutConfirmStep.classList.remove('hidden');
+        buyDetailsForm.reset();
+      });
+
+      document.getElementById('copyOrderBtn').addEventListener('click', () => {
+        if (navigator.clipboard && lastOrderSummaryText) {
+          navigator.clipboard.writeText(lastOrderSummaryText);
+          const btn = document.getElementById('copyOrderBtn');
+          btn.textContent = 'Copied to Clipboard ✓';
+          setTimeout(() => { btn.textContent = 'Copy Order Summary'; }, 2200);
+        }
+      });
+
+      // ============================================================
+      // 7. NAVBAR MOBILE TOGGLE + FAQ ACCORDION
+      // ============================================================
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+      const iconOpen = document.getElementById('iconOpen');
+      const iconClose = document.getElementById('iconClose');
+
+      function setMenuState(isOpen) {
+        mobileDrawer.classList.toggle('is-open', isOpen);
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        mobileDrawer.setAttribute('aria-hidden', String(!isOpen));
+        iconOpen.style.display = isOpen ? 'none' : 'block';
+        iconClose.style.display = isOpen ? 'block' : 'none';
+      }
+
+      menuToggle.addEventListener('click', () => {
+        setMenuState(menuToggle.getAttribute('aria-expanded') !== 'true');
+      });
+
+      document.querySelectorAll('.mobile-link').forEach((link) => {
+        link.addEventListener('click', () => setMenuState(false));
+      });
+
+      document.querySelectorAll('.faq-item').forEach((item) => {
+        const trigger = item.querySelector('.faq-trigger');
+        trigger.addEventListener('click', () => {
+          const isOpen = item.getAttribute('data-open') === 'true';
+          document.querySelectorAll('.faq-item').forEach((other) => {
+            other.setAttribute('data-open', 'false');
+            other.querySelector('.faq-trigger').setAttribute('aria-expanded', 'false');
+          });
+          if (!isOpen) {
+            item.setAttribute('data-open', 'true');
+            trigger.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      // ============================================================
+      // 8. INIT 3D VIEWERS AFTER THREE.JS LOADS
+      // ============================================================
+      window.addEventListener('load', () => {
+        heroViewer = createGoggles3DViewer(document.getElementById('hero3dStage'));
+        heroViewer.setProduct(PRODUCTS[0], 0);
+
+        document.getElementById('heroSpinBtn').addEventListener('click', (e) => {
+          const spinning = heroViewer.toggleSpin();
+          e.target.textContent = `Auto-Spin: ${spinning ? 'ON' : 'OFF'}`;
+          e.target.classList.toggle('active', spinning);
+        });
+        document.getElementById('heroResetBtn').addEventListener('click', () => heroViewer.reset());
+        document.getElementById('heroInspectBtn').addEventListener('click', () => openProductPage(PRODUCTS[0].id));
+
+        document.getElementById('detailSpinBtn').addEventListener('click', (e) => {
+          if (!detailViewer) return;
+          const spinning = detailViewer.toggleSpin();
+          e.target.textContent = `Auto-Spin: ${spinning ? 'ON' : 'OFF'}`;
+          e.target.classList.toggle('active', spinning);
+        });
+        document.getElementById('detailResetBtn').addEventListener('click', () => {
+          if (detailViewer) detailViewer.reset();
+        });
+
+        // Deep-link support if opened directly on #product/<id>
+        if (location.hash.startsWith('#product/')) {
+          openProductPage(location.hash.replace('#product/', ''), false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
